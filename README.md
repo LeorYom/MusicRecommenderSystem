@@ -4,8 +4,6 @@
 
 For each of 20,000 users, the system ranks 6 candidate tracks and predicts the 3 that user will like, for 120,000 predictions in total. Predictions are based on each user's past ratings of tracks, albums, artists and genres.
 
-Built by Leor Yomtobian and Yash Surve.
-
 ## Approach
 
 The task is treated as binary classification: will this user like this track? For each user, the 3 tracks with the highest predicted probability are labeled 1 and the other 3 are labeled 0.
@@ -60,6 +58,6 @@ All models scale features with a robust scaler, which limits the effect of outli
 
 Python, scikit-learn, XGBoost, NumPy
 
-## Authors
+## Author
 
-Leor Yomtobian and Yash Surve
+Leor Yomtobian

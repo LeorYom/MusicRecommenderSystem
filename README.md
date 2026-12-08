@@ -1,69 +1,65 @@
-# Music Recommendation System – Kaggle Competition
+# Music Recommendation System
 
-This repository contains a solution to a Kaggle-style music recommendation competition, where the objective was to predict user preferences by labeling track recommendations with binary ratings:  
-- `1` for the **Top 3** most relevant tracks  
-- `0` for the **Bottom 3** least relevant tracks  
+**1st place out of 18 teams** in a Kaggle class competition at Stevens Institute of Technology (AAI-627).
 
-Our solution earned **2nd place out of 12 participating teams**, showcasing a strong approach built on clean logic, iterative refinement, and intelligent rule-based scoring.
+For each of 20,000 users, the system ranks 6 candidate tracks and predicts the 3 that user will like, for 120,000 predictions in total. Predictions are based on each user's past ratings of tracks, albums, artists and genres.
 
-## Overview
+Built by Leor Yomtobian and Yash Surve.
 
-The project is implemented in the Jupyter notebook `AAI_627HW_9.ipynb`. The goal is to identify the most and least relevant tracks for each user in a given test set and generate a submission file in the expected format.
+## Approach
 
-## Methods Used
+The task is treated as binary classification: will this user like this track? For each user, the 3 tracks with the highest predicted probability are labeled 1 and the other 3 are labeled 0.
 
-The code explored multiple scoring strategies for ranking tracks. Below is a summary of the methods implemented and tested:
+### Feature engineering
 
-### 1. **Frequency-Based Scoring**
-Tracks that appeared more frequently across users were given higher scores. This method assumed popularity might reflect relevance.
+The winning random forest uses 11 features built from the rating history:
 
-### 2. **Artist & Genre Frequency**
-Scores were computed using the frequency of artists and genres associated with each track, attempting to generalize preferences from a user’s past listening history.
+| Feature | What it captures |
+| --- | --- |
+| Artist score | The user's rating of the track's artist, capped at 100 |
+| Genre score | The user's average rating of the track's genres |
+| Weighted artist score | Artist score, counted only when the user actually rated the artist |
+| Weighted genre score | Genre score, scaled by the share of the track's genres the user has rated |
+| Album, artist and genre "missing" flags | Whether the user has rated the album, artist or any genre |
+| Artist popularity | The artist's average rating across all users |
+| User rating variance | How spread out the user's ratings are |
+| User rating count | How many ratings the user has given (log-scaled and capped) |
+| Genre count | How many genres the track belongs to |
 
-### 3. **User-Specific Historical Patterns**
-For each user, their interaction history was used to build a profile of preferred artists, genres, or specific tracks. Tracks were scored higher if they matched these patterns.
+Missing scores default to the user's own average rating rather than zero, so sparse users are not penalized.
 
-### 4. **Hybrid Weighted Scoring (Final Method)**
-The final and best-performing method combined multiple heuristics:
-- Track popularity
-- Artist overlap
-- Genre similarity
-- User-specific history frequency
+### Cold start
 
-Each feature was assigned a weight, and a combined score was computed per track. This blended approach allowed the model to balance global popularity with personalized relevance.
+- **Users with no rating history:** tracks are ranked by artist popularity across all users.
+- **Near ties:** when the model's probabilities for a user's 6 tracks are within 0.03 of each other, tracks are ranked by the user's artist scores instead.
 
-## Why the Final Method Worked Best
+### Models
 
-The **final code block at the bottom of the notebook** implemented a weighted scoring system that accounted for both global trends and individual user preferences. This hybrid method performed the best because:
-- It avoided overfitting to popularity alone.
-- It better captured personalized interests by leveraging user history.
-- It ensured diversity by not recommending only the most common tracks.
+| Model | Tuning |
+| --- | --- |
+| **Random forest (winning submission)** | 50-iteration randomized search over tree count, depth, split and leaf sizes, and features per split; 5-fold cross-validation; balanced class weights |
+| XGBoost | 15 features; 30-iteration randomized search over learning rate, depth, subsampling and class weighting; stratified 5-fold cross-validation |
+| Logistic regression | Baseline on the same features |
+| Decision tree | Grid search over tree depth and split sizes |
 
-By aggregating multiple signals into a single relevance score, and ranking accordingly, this method consistently identified the most likely top and bottom tracks for each user — ultimately producing the most competitive submission.
+All models scale features with a robust scaler, which limits the effect of outliers.
 
-## Code Breakdown
+## How to run
 
-- **Data Loading**  
-  Reads the test file (`test2_new.txt`) containing user-track pairs.
+1. Place the course data files in the same folder as the notebook. They were provided by the course and are not included here:
+   - `trainIdx2_matrix.txt`: user ratings (`user|item|score`)
+   - `testTrack_hierarchy.txt`: candidate tracks with album, artist and genres (`user|track|album|artist|genre...`)
+   - `test2_new.txt`: labeled user-track pairs (`user|track|label`)
+2. Install the dependencies:
+   ```
+   pip install -r requirements.txt
+   ```
+3. Run `music_recommender.ipynb`. Each section trains one model and writes its own submission CSV.
 
-- **Preprocessing**  
-  Groups the data by `user_id` and processes candidate tracks per user.
+## Tools
 
-- **Scoring Logic**  
-  Several scoring strategies were implemented. The final scoring method uses a hybrid of popularity, artist match, genre match, and personalized weighting.
+Python, scikit-learn, XGBoost, NumPy
 
-- **Ranking and Labeling**  
-  For each user:
-  - The top 3 scored tracks are labeled as `1`.
-  - The bottom 3 are labeled as `0`.
+## Authors
 
-- **Submission Generation**  
-  The output is written to a CSV file with the required format: `user_id, track_id, rating`.
-
-## File Structure
-
-- `AAI_627HW_9.ipynb`: Main notebook containing the entire pipeline.
-- `test2_new.txt`: Input file with user and candidate track data.
-- `submission.csv`: Final output file suitable for Kaggle submission.
-
-
+Leor Yomtobian and Yash Surve

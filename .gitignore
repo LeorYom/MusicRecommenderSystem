@@ -1,0 +1,11 @@
+# Course data files (not redistributed)
+*.txt
+!requirements.txt
+
+# Generated submissions
+submission_*.csv
+
+# Python and notebook files
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
